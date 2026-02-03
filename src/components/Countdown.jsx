@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { gsap } from "gsap";
+import { useInteractiveEffects } from "../hooks/useInteractiveEffects";
 import "./Countdown.css";
 
 function Countdown({ onBirthdayReached, birthdayReached }) {
@@ -8,6 +10,8 @@ function Countdown({ onBirthdayReached, birthdayReached }) {
     minutes: null,
     seconds: null,
   });
+  const countdownRef = useRef(null);
+  const { triggerHaptic } = useInteractiveEffects();
 
   useEffect(() => {
     // If birthday already reached, don't start the countdown
@@ -60,9 +64,36 @@ function Countdown({ onBirthdayReached, birthdayReached }) {
 
   const Digit = ({ value, label, prevValue }) => {
     const shouldFlip = prevValue !== null && prevValue !== value;
+    const digitRef = useRef(null);
+
+    const handleMouseEnter = () => {
+      if (digitRef.current) {
+        gsap.to(digitRef.current, {
+          scale: 1.1,
+          duration: 0.3,
+          ease: "power2.out",
+        });
+      }
+      triggerHaptic('short');
+    };
+
+    const handleMouseLeave = () => {
+      if (digitRef.current) {
+        gsap.to(digitRef.current, {
+          scale: 1,
+          duration: 0.3,
+          ease: "power2.out",
+        });
+      }
+    };
 
     return (
-      <div className="digit">
+      <div 
+        ref={digitRef}
+        className="digit"
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
         <div className={`card ${shouldFlip ? "flip" : ""}`}>
           <div className="text">{String(value).padStart(2, "0")}</div>
         </div>

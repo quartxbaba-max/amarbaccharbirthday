@@ -1,14 +1,18 @@
 import { gsap } from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useInteractiveEffects } from "../hooks/useInteractiveEffects";
 import "./Gallery.css";
 
 function Gallery({ isActive }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [photosRevealed, setPhotosRevealed] = useState(false);
+  const [dragStart, setDragStart] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   const photosRef = useRef([]);
   const lightboxImgRef = useRef(null);
+  const { triggerHaptic } = useInteractiveEffects();
 
   const photos = [
     { src: "/images/pic1.jpeg", alt: "Memory 1" },
@@ -48,6 +52,7 @@ function Gallery({ isActive }) {
   const openLightbox = (index) => {
     setCurrentIndex(index);
     setLightboxOpen(true);
+    triggerHaptic('short');
 
     // Animate lightbox appearance
     if (lightboxImgRef.current) {
@@ -56,6 +61,45 @@ function Gallery({ isActive }) {
         { scale: 0.8, opacity: 0 },
         { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.4)" }
       );
+    }
+  };
+
+  const handleMouseDown = (e) => {
+    if (!lightboxOpen) return;
+    setDragStart(e.clientX || e.touches?.[0]?.clientX);
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging || !lightboxOpen) return;
+    const currentX = e.clientX || e.touches?.[0]?.clientX;
+    const diff = dragStart - currentX;
+
+    if (Math.abs(diff) > 20) {
+      // Show drag preview
+      gsap.to(lightboxImgRef.current, {
+        x: -diff * 0.3,
+        duration: 0.1,
+      });
+    }
+  };
+
+  const handleMouseUp = (e) => {
+    if (!isDragging || !lightboxOpen) return;
+    setIsDragging(false);
+
+    const currentX = e.clientX || e.changedTouches?.[0]?.clientX;
+    const diff = dragStart - currentX;
+
+    gsap.to(lightboxImgRef.current, { x: 0, duration: 0.3 });
+
+    // Swipe threshold
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) {
+        showNext();
+      } else {
+        showPrev();
+      }
     }
   };
 
@@ -78,6 +122,7 @@ function Gallery({ isActive }) {
 
   const showNext = useCallback(() => {
     const newIndex = (currentIndex + 1) % photos.length;
+    triggerHaptic('short');
 
     // Animate transition
     if (lightboxImgRef.current) {
@@ -96,10 +141,11 @@ function Gallery({ isActive }) {
         },
       });
     }
-  }, [currentIndex, photos.length]);
+  }, [currentIndex, photos.length, triggerHaptic]);
 
   const showPrev = useCallback(() => {
     const newIndex = (currentIndex - 1 + photos.length) % photos.length;
+    triggerHaptic('short');
 
     // Animate transition
     if (lightboxImgRef.current) {
@@ -118,7 +164,7 @@ function Gallery({ isActive }) {
         },
       });
     }
-  }, [currentIndex, photos.length]);
+  }, [currentIndex, photos.length, triggerHaptic]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -154,12 +200,23 @@ function Gallery({ isActive }) {
       </div>
 
       {lightboxOpen && (
-        <div className="lightbox" onClick={closeLightbox}>
+        <div 
+          className="lightbox" 
+          onClick={closeLightbox}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          onTouchStart={handleMouseDown}
+          onTouchMove={handleMouseMove}
+          onTouchEnd={handleMouseUp}
+        >
           <img
             ref={lightboxImgRef}
             src={photos[currentIndex].src}
             alt={photos[currentIndex].alt}
             onClick={(e) => e.stopPropagation()}
+            draggable="false"
           />
           <button
             className="lightbox-close"

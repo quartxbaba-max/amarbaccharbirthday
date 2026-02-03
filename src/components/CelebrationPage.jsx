@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useInteractiveEffects } from "../hooks/useInteractiveEffects";
 import "./CelebrationPage.css";
 import Confetti from "./Confetti";
 
@@ -25,6 +26,8 @@ function CelebrationPage({ onComplete, musicPlayerRef }) {
   });
   const [lightsOn, setLightsOn] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const celebrationPageRef = useRef(null);
+  const { triggerHaptic, createHeartParticle } = useInteractiveEffects();
 
   // QNA Slides data
   const slides = [
@@ -156,7 +159,10 @@ function CelebrationPage({ onComplete, musicPlayerRef }) {
 
     const button = document.querySelector(`[data-button="${buttonType}"]`);
 
-    // Button click animation
+    // Trigger haptic feedback
+    triggerHaptic('double');
+
+    // Button click animation with particles
     gsap.to(button, {
       scale: 0.95,
       duration: 0.1,
@@ -164,6 +170,39 @@ function CelebrationPage({ onComplete, musicPlayerRef }) {
       repeat: 1,
       ease: "power2.inOut",
     });
+
+    // Create particle effect on button
+    if (celebrationPageRef.current) {
+      const rect = button.getBoundingClientRect();
+      const containerRect = celebrationPageRef.current.getBoundingClientRect();
+      const x = rect.left - containerRect.left + rect.width / 2;
+      const y = rect.top - containerRect.top + rect.height / 2;
+
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          const particle = document.createElement('div');
+          particle.className = 'button-particle';
+          particle.style.left = x + 'px';
+          particle.style.top = y + 'px';
+          particle.innerHTML = '✨';
+          celebrationPageRef.current.appendChild(particle);
+
+          gsap.fromTo(
+            particle,
+            { scale: 0, opacity: 1 },
+            {
+              scale: 1,
+              opacity: 0,
+              x: (Math.random() - 0.5) * 100,
+              y: -80,
+              duration: 0.8,
+              ease: 'power2.out',
+              onComplete: () => particle.remove(),
+            }
+          );
+        }, i * 50);
+      }
+    }
 
     // Activate the button
     setActivatedButtons((prev) => ({ ...prev, [buttonType]: true }));
@@ -264,7 +303,16 @@ function CelebrationPage({ onComplete, musicPlayerRef }) {
   };
 
   return (
-    <div className={`celebration-page ${lightsOn ? "lights-on" : ""}`}>
+    <div 
+      ref={celebrationPageRef}
+      className={`celebration-page ${lightsOn ? "lights-on" : ""}`}
+      onClick={(e) => {
+        // Add heart particles on any click in celebration page
+        if (showButtons && e.target.className.includes('celebration-page')) {
+          createHeartParticle(e);
+        }
+      }}
+    >
       {/* Confetti Effect */}
       {showConfetti && <Confetti />}
 

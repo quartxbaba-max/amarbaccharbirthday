@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
+import { useInteractiveEffects } from "../hooks/useInteractiveEffects";
 import Confetti from "./Confetti";
 import "./MessageCard.css";
 
@@ -7,11 +8,14 @@ function MessageCard({ isActive }) {
   const [curtainsOpened, setCurtainsOpened] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const prevIsActive = useRef(isActive);
+  const messageContainerRef = useRef(null);
 
   const curtainLeftRef = useRef(null);
   const curtainRightRef = useRef(null);
   const curtainHintRef = useRef(null);
   const messageContentRef = useRef(null);
+  
+  const { triggerHaptic, createHeartParticle } = useInteractiveEffects();
 
   const message = `[Recipient Name],
 
@@ -80,6 +84,7 @@ Happy Birthday! 🎉
   const handleOpenCurtains = () => {
     if (!curtainsOpened) {
       setCurtainsOpened(true);
+      triggerHaptic('long');
 
       // Detect screen size for responsive animations
       const isMobile = window.innerWidth <= 768;
@@ -169,7 +174,16 @@ Happy Birthday! 🎉
   };
 
   return (
-    <section className="message">
+    <section 
+      className="message"
+      ref={messageContainerRef}
+      onClick={(e) => {
+        // Create heart particles when clicking message
+        if (curtainsOpened && e.target.className.includes('typed-text')) {
+          createHeartParticle(e);
+        }
+      }}
+    >
       <h2>💌 A Message From My Heart</h2>
 
       <div className="curtain-container">

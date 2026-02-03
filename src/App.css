@@ -540,3 +540,27 @@
     margin: 10px auto;
   }
 }
+
+/* Interactive Effects Styles */
+.cursor-tracer {
+  pointer-events: none;
+  font-size: 24px;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+  transition: opacity 0.3s ease;
+}
+
+.click-particle,
+.heart-particle,
+.button-particle {
+  position: absolute;
+  pointer-events: none;
+  font-size: 24px;
+  z-index: 1000;
+}
+
+.lightbox img {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
